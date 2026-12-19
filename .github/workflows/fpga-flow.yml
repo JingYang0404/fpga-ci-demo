@@ -1,4 +1,4 @@
-name: sim
+name: fpga-flow
 on: [push, pull_request]
 
 jobs:
@@ -42,4 +42,31 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: synth-results
+          path: build/
+
+  pnr:
+    needs: synth
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download netlist from synth job
+        uses: actions/download-artifact@v4
+        with:
+          name: synth-results
+          path: build/
+      - name: Install nextpnr and icestorm
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nextpnr-ice40 fpga-icestorm
+      - name: Place and route
+        run: |
+          nextpnr-ice40 --hx1k --package tq144 --json build/and_or.json --pcf synth/pins.pcf --asc build/and_or.asc --log build/pnr.log -q
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          grep -A7 "Device utilisation" build/pnr.log >> $GITHUB_STEP_SUMMARY
+          grep -A12 "Critical path report" build/pnr.log >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+      - name: Make bitstream
+        run: icepack build/and_or.asc build/and_or.bin
+      - name: Save results
+        uses: actions/upload-artifact@v4
+        with:
+          name: pnr-results
           path: build/
