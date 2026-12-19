@@ -1,0 +1,25 @@
+name: sim
+on: [push, pull_request]
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Icarus and cocotb
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq iverilog
+          pip install -q "cocotb>=2.0,<3"
+      - name: Run tests
+        run: make -C tests SIM=icarus WAVES=1
+      - name: Save results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sim-results
+          path: |
+            tests/results.xml
+            tests/sim_build/*.fst
