@@ -3,3 +3,4 @@ tests/results.xml
 __pycache__/
 *.fst
 *.vcd
+build/

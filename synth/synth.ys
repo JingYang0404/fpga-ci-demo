@@ -1,0 +1,3 @@
+read_verilog rtl/and_or.v
+synth_ice40 -top and_or -json build/and_or.json
+tee -o build/utilization.txt stat

@@ -23,3 +23,23 @@ jobs:
           path: |
             tests/results.xml
             tests/sim_build/*.fst
+
+  synth:
+    needs: sim
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Yosys
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq yosys
+      - name: Synthesize for iCE40
+        run: |
+          mkdir -p build
+          yosys -q synth/synth.ys
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          cat build/utilization.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+      - name: Save synthesis results
+        uses: actions/upload-artifact@v4
+        with:
+          name: synth-results
+          path: build/
